@@ -1,0 +1,62 @@
+rules_version = '2';
+
+// Deploying this file replaces ALL Firestore rules of the project.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function account() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    match /users/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      // The device can be bound once. Only an admin can release it.
+      function deviceIsValid() {
+        let current = resource.data.get('device_id', '');
+        let next = request.resource.data.get('device_id', '');
+        return current == null || current == ''
+          ? next is string && next.size() <= 64
+          : next == current;
+      }
+
+      function timeIsServerTime(field) {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny([field])
+          || request.resource.data[field] == request.time;
+      }
+
+      allow get: if isOwner();
+
+      allow update: if isOwner()
+        && resource.data.is_active == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'last_login', 'last_logout', 'login_count', 'device', 'device_id'
+        ])
+        && deviceIsValid()
+        && timeIsServerTime('last_login')
+        && timeIsServerTime('last_logout');
+    }
+
+    // Latest release, edited by an admin in the Firebase Console.
+    match /config/extension {
+      allow get: if request.auth != null && account().is_active == true;
+    }
+
+    match /logs/{id} {
+      // IDs start with the time, so the console lists logs in order.
+      allow create: if request.auth != null
+        && id.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}_.+$')
+        && account().is_active == true
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == account().username
+        && request.resource.data.device_id == account().device_id
+        && request.resource.data.created_at == request.time
+        && request.resource.data.action in ['LOGIN', 'LOGOUT', 'DOWNLOAD_CSV']
+        && request.resource.data.keys().hasOnly([
+          'uid', 'username', 'device_id', 'action', 'created_at',
+          'group_name', 'total_member', 'device'
+        ]);
+    }
+  }
+}

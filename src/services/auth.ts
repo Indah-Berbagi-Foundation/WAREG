@@ -1,106 +1,130 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { FirebaseError } from "firebase/app";
 import {
-  collection,
-  getDocs,
-  query,
-  where,
-  updateDoc,
+  signInWithEmailAndPassword,
+  signOut,
+} from "firebase/auth/web-extension";
+import {
   doc,
-  serverTimestamp,
+  getDoc,
   increment,
-} from "firebase/firestore";
+  serverTimestamp,
+  updateDoc,
+} from "firebase/firestore/lite";
 
-import { db } from "../lib/firebase";
+import { auth, db } from "../lib/firebase";
 import { getDeviceId } from "../utils/device";
-import { addLog } from "./log";
 import { getDeviceInfo } from "../utils/deviceInfo";
+import { usernameToEmail } from "../utils/username";
+import { addLog } from "./log";
 
 declare const chrome: any;
+
 export interface LoginResult {
   success: boolean;
   message?: string;
-  user?: any;
 }
+
+const WRONG_CREDENTIALS = "Username atau password salah";
+
+const AUTH_ERRORS: Record<string, string> = {
+  "auth/invalid-credential": WRONG_CREDENTIALS,
+  "auth/invalid-login-credentials": WRONG_CREDENTIALS,
+  "auth/user-not-found": WRONG_CREDENTIALS,
+  "auth/wrong-password": WRONG_CREDENTIALS,
+  "auth/user-disabled": "Akun tidak aktif",
+  "auth/too-many-requests": "Terlalu banyak percobaan. Coba lagi nanti.",
+  "auth/network-request-failed": "Tidak ada koneksi internet.",
+};
 
 export async function login(
   username: string,
   password: string,
 ): Promise<LoginResult> {
-  const q = query(collection(db, "users"), where("username", "==", username));
+  const email = usernameToEmail(username);
 
-  const snap = await getDocs(q);
-  if (snap.empty) {
-    return {
-      success: false,
-      message: "Username atau password salah",
-    };
+  if (!email) {
+    return { success: false, message: WRONG_CREDENTIALS };
   }
 
-  const doc = snap.docs[0];
-  const user = doc.data();
+  let uid: string;
 
-  if (user.password !== password) {
-    return {
-      success: false,
-      message: "Username atau password salah",
-    };
-  }
-  if (!user.is_active) {
-    return {
-      success: false,
-      message: "Akun tidak aktif",
-    };
+  try {
+    uid = (await signInWithEmailAndPassword(auth, email, password)).user.uid;
+  } catch (err) {
+    const message = err instanceof FirebaseError && AUTH_ERRORS[err.code];
+
+    if (!message) throw err;
+
+    return { success: false, message };
   }
 
-  const deviceId = await getDeviceId();
-  const deviceInfo = await getDeviceInfo();
+  try {
+    const rejection = await startSession(uid);
 
-  if (user.device_id && user.device_id !== deviceId) {
-    return {
-      success: false,
-      message: "Akun sudah terikat dengan perangkat lain.",
-    };
+    if (rejection) {
+      await endSession();
+      return { success: false, message: rejection };
+    }
+  } catch (err) {
+    await endSession();
+    throw err;
   }
 
-  const updateData: any = {
-    last_login: serverTimestamp(),
-    login_count: increment(1),
-    device: deviceInfo,
-  };
+  await addLog("LOGIN");
 
-  if (!user.device_id) {
-    updateData.device_id = deviceId;
-  }
-
-  await updateDoc(doc.ref, updateData);
-
-  await chrome.storage.local.set({
-    userId: doc.id,
-    username,
-    logged: true,
-    device_id: deviceId,
-  });
-
-  await addLog("LOGIN", {
-    device_id: deviceId,
-  });
-
-  return {
-    success: true,
-    user,
-  };
+  return { success: true };
 }
 
-export async function logoutUser(userId: string) {
-  const ref = doc(db, "users", userId);
+// Returns the reason when the account may not be used on this device.
+async function startSession(uid: string): Promise<string | null> {
+  const ref = doc(db, "users", uid);
+  const user = (await getDoc(ref)).data();
+
+  if (!user?.is_active) return "Akun tidak aktif";
+
+  const deviceId = await getDeviceId();
+
+  if (user.device_id && user.device_id !== deviceId) {
+    return "Akun sudah terikat dengan perangkat lain.";
+  }
 
   await updateDoc(ref, {
-    last_logout: serverTimestamp(),
+    last_login: serverTimestamp(),
+    login_count: increment(1),
+    device: await getDeviceInfo(),
+    device_id: deviceId,
   });
 
-  await addLog("LOGOUT");
-  await chrome.storage.local.remove(["logged", "userId", "username"]);
+  await chrome.storage.local.set({ username: user.username });
 
-  // await chrome.storage.local.clear();
+  return null;
+}
+
+export function currentUsername(): string {
+  return auth.currentUser?.email?.split("@")[0] ?? "akun";
+}
+
+export async function endSession() {
+  await signOut(auth);
+  // "logged" and "userId" were written by versions before Firebase Auth.
+  await chrome.storage.local.remove(["logged", "userId", "username"]);
+}
+
+export async function logoutUser() {
+  try {
+    const uid = auth.currentUser?.uid;
+
+    if (uid) {
+      await addLog("LOGOUT");
+      await updateDoc(doc(db, "users", uid), {
+        last_logout: serverTimestamp(),
+      });
+    }
+  } catch (err) {
+    console.error("logout:", err);
+  } finally {
+    await endSession();
+  }
 }

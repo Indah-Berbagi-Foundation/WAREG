@@ -1,43 +1,38 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 import { useEffect, useState } from "react";
 
 import App from "./App";
 import Login from "./components/Login";
+import Button from "./components/Button";
 
+import { endSession } from "../services/auth";
 import { verifySession } from "../services/session";
 
-declare const chrome: any;
+type Status = "loading" | "in" | "out" | "error";
 
 export default function Root() {
-  const [loading, setLoading] = useState(true);
-  const [logged, setLogged] = useState(false);
+  const [status, setStatus] = useState<Status>("loading");
 
   useEffect(() => {
     const init = async () => {
       try {
-        const valid = await verifySession();
-
-        if (!valid) {
-          await chrome.storage.local.remove(["logged", "userId", "username"]);
-          setLogged(false);
-        } else {
-          setLogged(true);
+        if (await verifySession()) {
+          setStatus("in");
+          return;
         }
-      } catch (err) {
-        console.error("verifySession:", err);
 
-        await chrome.storage.local.remove(["logged", "userId", "username"]);
-        setLogged(false);
-      } finally {
-        setLoading(false);
+        await endSession();
+        setStatus("out");
+      } catch (err) {
+        // Keep the stored session: being offline is not a logout.
+        console.error("verifySession:", err);
+        setStatus("error");
       }
     };
 
     void init();
   }, []);
 
-  if (loading) {
+  if (status === "loading") {
     return (
       <div className="flex h-screen items-center justify-center">
         Loading...
@@ -45,5 +40,16 @@ export default function Root() {
     );
   }
 
-  return logged ? <App /> : <Login onSuccess={() => setLogged(true)} />;
+  if (status === "error") {
+    return (
+      <div className="w-80 space-y-4 p-6 text-sm text-slate-700">
+        <p role="alert">
+          Sesi tidak bisa diperiksa. Periksa koneksi internet, lalu coba lagi.
+        </p>
+        <Button onClick={() => window.location.reload()}>Coba lagi</Button>
+      </div>
+    );
+  }
+
+  return status === "in" ? <App /> : <Login onSuccess={() => setStatus("in")} />;
 }

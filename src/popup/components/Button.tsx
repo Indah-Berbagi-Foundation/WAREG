@@ -22,7 +22,7 @@ export default function Button({
 }: ButtonProps) {
   const variantClass = {
     primary:
-      "bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow-md",
+      "bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm hover:shadow-md",
 
     secondary:
       "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200",
@@ -42,21 +42,22 @@ export default function Button({
         text-sm font-semibold
         transition-all duration-200
         active:scale-[0.98]
-        disabled:cursor-not-allowed
-        disabled:opacity-50
         ${fullWidth ? "w-full" : ""}
-        ${variantClass[variant]}
-        hover:cursor-pointer
+        ${disabled ? "bg-slate-200 text-slate-600" : variantClass[variant]}
       `}
     >
       {loading ? (
         <>
-          <LoaderCircle size={18} className="animate-spin" />
-          Loading...
+          <LoaderCircle
+            size={18}
+            aria-hidden="true"
+            className="motion-safe:animate-spin"
+          />
+          {children}
         </>
       ) : (
         <>
-          {Icon && <Icon size={18} />}
+          {Icon && <Icon size={18} aria-hidden="true" />}
 
           {children}
         </>

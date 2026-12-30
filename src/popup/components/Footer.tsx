@@ -19,21 +19,25 @@ export default function Footer() {
 
         <div className="flex items-center gap-2">
           <a
-            href="https://muhismail.vercel.app/"
+            href="https://mismail.my.id/"
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-lg p-2 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-600"
+            aria-label="Website mismail.my.id"
+            title="https://mismail.my.id/"
           >
-            <Globe size={18} />
+            <Globe size={18} aria-hidden="true" />
           </a>
 
           <a
-            href="https://www.instagram.com/muhh.ismail__/"
+            href="https://www.instagram.com/mismail.dev/"
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-lg p-2 text-slate-500 transition hover:bg-pink-50 hover:text-pink-600"
+            aria-label="Instagram mismail.dev"
+            title="https://www.instagram.com/mismail.dev/"
           >
-            <FaInstagram size={18} />
+            <FaInstagram size={18} aria-hidden="true" />
           </a>
 
           <a
@@ -41,14 +45,16 @@ export default function Footer() {
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            aria-label="GitHub muhismail015"
+            title="https://github.com/muhismail015"
           >
-            <FaGithub size={18} />
+            <FaGithub size={18} aria-hidden="true" />
           </a>
         </div>
       </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-        <span className="text-xs text-slate-400">© 2026 Muhammad Ismail</span>
+        <span className="text-xs text-slate-500">© 2026 Muhammad Ismail</span>
 
         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
           {__APP_VERSION__}

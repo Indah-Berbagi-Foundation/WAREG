@@ -1,6 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import { LogIn } from "lucide-react";
 import { login } from "../../services/auth";
 
@@ -14,12 +12,21 @@ export default function Login({ onSuccess }: Props) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const submit = async () => {
+  const submit = async (event: SubmitEvent) => {
+    event.preventDefault();
+
+    if (loading) return;
+
+    if (!username.trim() || !password) {
+      setError("Isi username dan password.");
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
 
-      const result = await login(username, password);
+      const result = await login(username.trim(), password);
 
       if (!result.success) {
         setError(result.message ?? "");
@@ -40,9 +47,12 @@ export default function Login({ onSuccess }: Props) {
 
   return (
     <div className="flex h-screen items-center justify-center bg-slate-100 p-5 border border-gray-300">
-      <div className="w-80 rounded-2xl bg-white p-6 shadow-xl">
+      <form
+        onSubmit={submit}
+        className="w-80 rounded-2xl bg-white p-6 shadow-xl"
+      >
         <div className="mb-6 flex flex-row items-center justify-center gap-3">
-          <img src="/logo.png" alt="WAREG Logo" className="mx-auto h-20 w-20" />
+          <img src="/logo.png" alt="" className="mx-auto h-20 w-20" />
           <div className="flex flex-col items-start justify-start gap-1">
             <h1 className="text-2xl font-bold">WAREG</h1>
 
@@ -52,9 +62,13 @@ export default function Login({ onSuccess }: Props) {
           </div>
         </div>
 
+        <label htmlFor="username" className="mb-1 block text-sm font-medium">
+          Username
+        </label>
         <input
-          placeholder="Username"
-          className="mb-3 w-full rounded-xl border p-3"
+          id="username"
+          autoComplete="username"
+          className="mb-3 w-full rounded-xl border border-slate-500 p-3"
           value={username}
           onChange={(e) => {
             setUsername(e.target.value);
@@ -62,10 +76,14 @@ export default function Login({ onSuccess }: Props) {
           }}
         />
 
+        <label htmlFor="password" className="mb-1 block text-sm font-medium">
+          Password
+        </label>
         <input
+          id="password"
           type="password"
-          placeholder="Password"
-          className="w-full rounded-xl border p-3"
+          autoComplete="current-password"
+          className="w-full rounded-xl border border-slate-500 p-3"
           value={password}
           onChange={(e) => {
             setPassword(e.target.value);
@@ -74,24 +92,22 @@ export default function Login({ onSuccess }: Props) {
         />
 
         {error && (
-          <div className="mt-2 mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div
+            role="alert"
+            className="mt-2 mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+          >
             {error}
           </div>
         )}
 
         <button
-          onClick={submit}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              submit();
-            }
-          }}
+          type="submit"
           disabled={loading}
-          className="mt-4 hover:cursor-pointer flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 p-3 font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 p-3 font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
         >
-          <LogIn size={18} />
+          <LogIn size={18} aria-hidden="true" />
 
-          {loading ? "Loading..." : "Login"}
+          {loading ? "Memeriksa..." : "Login"}
         </button>
 
         <div className="mt-6 flex flex-col items-center justify-center gap-1">
@@ -99,7 +115,7 @@ export default function Login({ onSuccess }: Props) {
             © 2026 WAREG. by Muhammad Ismail
           </p>
         </div>
-      </div>
+      </form>
     </div>
   );
 }

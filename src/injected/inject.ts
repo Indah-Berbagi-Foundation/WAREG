@@ -1,54 +1,41 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import {
-  getGroups,
-  getCurrentGroup,
   extractCurrentGroupMembers,
   getCurrentGroupInfo,
 } from "../services/groups";
 
-const actions: Record<string, (...args: any[]) => Promise<any>> = {
-  getGroups,
-  getCurrentGroup,
-  extractCurrentGroupMembers,
-  getCurrentGroupInfo,
-};
+// wa-js reads this once while loading, so inject.js must run before it.
+window.WPPConfig = { ...window.WPPConfig, disableGoogleAnalytics: true };
 
-// console.log("WAREG Ready");
+const actions = new Map<string, () => Promise<unknown>>([
+  ["extractCurrentGroupMembers", extractCurrentGroupMembers],
+  ["getCurrentGroupInfo", getCurrentGroupInfo],
+]);
 
 window.addEventListener("message", async (event) => {
   if (event.source !== window) return;
 
   if (event.data?.type !== "WA_RPC") return;
 
-  const { id, action, payload } = event.data;
+  const { id, action } = event.data;
+
+  const reply = (result: object) =>
+    window.postMessage(
+      { type: "WA_RPC_RESULT", id, ...result },
+      window.location.origin,
+    );
 
   try {
-    const fn = actions[action];
+    const fn = actions.get(action);
 
     if (!fn) {
       throw new Error(`Action "${action}" tidak ditemukan`);
     }
 
-    const result = await fn(payload);
-
-    window.postMessage(
-      {
-        type: "WA_RPC_RESULT",
-        id,
-        success: true,
-        data: result,
-      },
-      "*",
-    );
-  } catch (err: any) {
-    window.postMessage(
-      {
-        type: "WA_RPC_RESULT",
-        id,
-        success: false,
-        error: err.message,
-      },
-      "*",
-    );
+    reply({ success: true, data: await fn() });
+  } catch (err) {
+    reply({
+      success: false,
+      error: err instanceof Error ? err.message : String(err),
+    });
   }
 });

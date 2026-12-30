@@ -9,12 +9,14 @@
     "build:inject": "node scripts/build-inject.mjs",
     "build": "npm run build:inject && tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "npm run build:inject && node --test tests/*.test.mjs",
+    "test:firebase": "npx --yes firebase-tools@16 emulators:exec --project demo-wareg \"node --test tests/firebase/*.test.mjs\""
   },
   "dependencies": {
     "@fingerprintjs/fingerprintjs": "^5.2.0",
     "@tailwindcss/vite": "^4.3.2",
-    "@wppconnect/wa-js": "^4.3.1",
+    "@wppconnect/wa-js": "^4.8.6",
     "firebase": "^12.16.0",
     "lucide-react": "^1.23.0",
     "papaparse": "^5.5.4",
@@ -27,6 +29,7 @@
     "@babel/core": "^7.29.7",
     "@crxjs/vite-plugin": "^2.7.1",
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^5.0.2",
     "@rolldown/plugin-babel": "^0.2.3",
     "@types/babel__core": "^7.20.5",
     "@types/chrome": "^0.2.2",
@@ -40,6 +43,7 @@
     "eslint": "^10.6.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
+    "firebase-admin": "^14.7.0",
     "glob": "^13.0.6",
     "globals": "^17.7.0",
     "typescript": "~6.0.2",

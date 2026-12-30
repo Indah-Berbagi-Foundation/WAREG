@@ -10,103 +10,101 @@ function sanitizeString(value, fallback = "null") {
 // src/utils/wpp.ts
 function getWPP() {
   if (!window.WPP) {
-    throw new Error("WPP belum tersedia");
+    throw new Error("WhatsApp Web belum siap. Tunggu sebentar.");
+  }
+  if (window.WPP.loader?.isLoggedIn === false) {
+    throw new Error("Masuk ke WhatsApp Web terlebih dahulu.");
   }
   return window.WPP;
 }
 
 // src/services/groups.ts
-async function getGroups() {
-  const WPP = getWPP();
-  const chats = await WPP.chat.list({
-    onlyGroups: true
-  });
-  return chats;
+function firstText(values, fallback) {
+  const text = values.find((v) => typeof v === "string" && v.trim() !== "");
+  return sanitizeString(text, fallback);
 }
-async function getCurrentGroup() {
-  const WPP = getWPP();
-  return await WPP.chat.getActiveChat();
-}
-async function extractCurrentGroupMembers() {
-  const WPP = getWPP();
-  const group = await WPP.chat.getActiveChat();
-  if (!group.isGroup) {
-    throw new Error("Bukan grup");
-  }
-  const group_name = sanitizeString(
-    group.attributes.name ?? group.attributes.formattedTitle,
+function getGroupName(group) {
+  return firstText(
+    [group.attributes?.name, group.attributes?.formattedTitle],
     "Unknown Group"
   );
-  const participants = await WPP.group.getParticipants(group.id);
-  const members = participants.filter((p) => !p.contact.isMe).map((p) => {
-    const attr = p.attributes.contact.attributes;
-    return {
-      name: sanitizeString(
-        attr.name ?? attr.pushname ?? attr.shortName,
-        "(Tanpa Nama)"
-      ),
-      phoneNumber: attr.phoneNumber.user
-    };
-  });
-  return {
-    group_name,
-    members
-  };
+}
+function getActiveGroup() {
+  const chat = getWPP().chat.getActiveChat();
+  return chat?.isGroup ? chat : null;
+}
+async function getOtherParticipants(group) {
+  const participants = await getWPP().group.getParticipants(group.id);
+  return participants.filter((p) => !p.contact?.isMe);
+}
+async function getPhoneNumber(participant, contact) {
+  const id = participant.id ?? participant.attributes?.id;
+  if (id?.server === "c.us") return id.user;
+  if (contact.phoneNumber?.user) return contact.phoneNumber.user;
+  if (id?.server !== "lid") return "";
+  try {
+    const entry = await getWPP().contact.getPnLidEntry(id);
+    return entry?.phoneNumber?.id ?? "";
+  } catch {
+    return "";
+  }
+}
+async function extractCurrentGroupMembers() {
+  const group = getActiveGroup();
+  if (!group) {
+    throw new Error("Buka grup WhatsApp terlebih dahulu.");
+  }
+  const participants = await getOtherParticipants(group);
+  const members = await Promise.all(
+    participants.map(async (p) => {
+      const contact = p.attributes?.contact?.attributes ?? {};
+      return {
+        name: firstText(
+          [contact.name, contact.pushname, contact.shortName],
+          "(Tanpa Nama)"
+        ),
+        phoneNumber: await getPhoneNumber(p, contact)
+      };
+    })
+  );
+  return { group_name: getGroupName(group), members };
 }
 async function getCurrentGroupInfo() {
-  const WPP = getWPP();
-  const group = await WPP.chat.getActiveChat();
-  if (!group.isGroup) {
-    return {
-      isGroup: false
-    };
+  const group = getActiveGroup();
+  if (!group) {
+    return { isGroup: false };
   }
-  const participants = await WPP.group.getParticipants(group.id);
   return {
     isGroup: true,
-    groupName: sanitizeString(
-      group.attributes.name ?? group.attributes.formattedTitle,
-      "Unknown Group"
-    ),
-    totalMember: participants.filter((p) => !p.contact.isMe).length
+    groupName: getGroupName(group),
+    totalMember: (await getOtherParticipants(group)).length
   };
 }
 
 // src/injected/inject.ts
-var actions = {
-  getGroups,
-  getCurrentGroup,
-  extractCurrentGroupMembers,
-  getCurrentGroupInfo
-};
+window.WPPConfig = { ...window.WPPConfig, disableGoogleAnalytics: true };
+var actions = /* @__PURE__ */ new Map([
+  ["extractCurrentGroupMembers", extractCurrentGroupMembers],
+  ["getCurrentGroupInfo", getCurrentGroupInfo]
+]);
 window.addEventListener("message", async (event) => {
   if (event.source !== window) return;
   if (event.data?.type !== "WA_RPC") return;
-  const { id, action, payload } = event.data;
+  const { id, action } = event.data;
+  const reply = (result) => window.postMessage(
+    { type: "WA_RPC_RESULT", id, ...result },
+    window.location.origin
+  );
   try {
-    const fn = actions[action];
+    const fn = actions.get(action);
     if (!fn) {
       throw new Error(`Action "${action}" tidak ditemukan`);
     }
-    const result = await fn(payload);
-    window.postMessage(
-      {
-        type: "WA_RPC_RESULT",
-        id,
-        success: true,
-        data: result
-      },
-      "*"
-    );
+    reply({ success: true, data: await fn() });
   } catch (err) {
-    window.postMessage(
-      {
-        type: "WA_RPC_RESULT",
-        id,
-        success: false,
-        error: err.message
-      },
-      "*"
-    );
+    reply({
+      success: false,
+      error: err instanceof Error ? err.message : String(err)
+    });
   }
 });

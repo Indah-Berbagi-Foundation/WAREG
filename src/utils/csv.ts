@@ -1,9 +1,18 @@
 import Papa from "papaparse";
 
-export function downloadCSV<T>(data: T[], filename = "members") {
-  const csv = Papa.unparse(data);
+export function toCSV<T>(data: T[]): string {
+  // Member names are chosen by strangers and may contain spreadsheet formulas.
+  // The BOM makes Excel read the file as UTF-8.
+  return "\uFEFF" + Papa.unparse(data, { escapeFormulae: true });
+}
 
-  const blob = new Blob([csv], {
+export function safeFilename(name: string): string {
+  // eslint-disable-next-line no-control-regex
+  return name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
+}
+
+export function downloadCSV<T>(data: T[], filename = "members") {
+  const blob = new Blob([toCSV(data)], {
     type: "text/csv;charset=utf-8;",
   });
 
@@ -22,9 +31,9 @@ export function downloadCSV<T>(data: T[], filename = "members") {
   const a = document.createElement("a");
 
   a.href = url;
-  a.download = `${filename}_${timestamp}.csv`;
+  a.download = `${safeFilename(filename)}_${timestamp}.csv`;
 
   a.click();
 
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

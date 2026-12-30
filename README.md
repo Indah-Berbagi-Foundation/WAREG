@@ -6,6 +6,7 @@
   <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-00573F" alt="Chrome Manifest V3">
   <img src="https://img.shields.io/badge/for-WhatsApp%20Web-00573F" alt="For WhatsApp Web">
   <img src="https://img.shields.io/badge/output-CSV-00573F" alt="CSV output">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-noncommercial-00573F" alt="License: noncommercial"></a>
 </p>
 
 <p align="center">
@@ -92,6 +93,15 @@ npm test
 ```
 
 Load the `dist` folder with **Load unpacked**. Architecture and security are in [DESIGN.md](DESIGN.md), contribution rules in [AGENTS.md](AGENTS.md).
+
+## License
+
+Copyright 2026 Muhammad Ismail. WAREG is available under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- **Allowed:** personal use, charities, schools, and other noncommercial use, including changing and sharing it.
+- **Needs permission:** commercial use. [Contact the author](https://mismail.my.id/).
+
+You can read the source, but this is not an open source license. Third-party packages keep their own licenses, which are included in the release zip.
 
 ---
 

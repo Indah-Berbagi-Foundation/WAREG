@@ -8,6 +8,9 @@ import manifest from "./src/manifest.ts";
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), crx({ manifest })],
+  build: {
+    license: { fileName: "THIRD_PARTY_LICENSES.md" },
+  },
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

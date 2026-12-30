@@ -54,7 +54,7 @@ jobs:
         run: npm version "${TAG#v}" --no-git-tag-version --allow-same-version
       - run: npm run build
       - name: Zip extension
-        run: cd dist && zip -r "../wareg-$TAG.zip" .
+        run: cp LICENSE dist/ && cd dist && zip -r "../wareg-$TAG.zip" .
       - uses: actions/download-artifact@v4
         with:
           name: changelog

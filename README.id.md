@@ -6,6 +6,7 @@
   <img src="https://img.shields.io/badge/Chrome-Manifest%20V3-00573F" alt="Chrome Manifest V3">
   <img src="https://img.shields.io/badge/untuk-WhatsApp%20Web-00573F" alt="Untuk WhatsApp Web">
   <img src="https://img.shields.io/badge/hasil-CSV-00573F" alt="Hasil CSV">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/lisensi-nonkomersial-00573F" alt="Lisensi: nonkomersial"></a>
 </p>
 
 <p align="center">
@@ -92,6 +93,15 @@ npm test
 ```
 
 Muat folder `dist` lewat **Load unpacked**. Cara kerja dan keamanannya ada di [DESIGN.md](DESIGN.md), aturan kontribusi di [AGENTS.md](AGENTS.md).
+
+## Lisensi
+
+Hak cipta 2026 Muhammad Ismail. WAREG tersedia dengan [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- **Boleh:** pemakaian pribadi, lembaga amal, sekolah, dan tujuan nonkomersial lain, termasuk mengubah dan membagikannya.
+- **Perlu izin:** pemakaian komersial. [Hubungi pembuatnya](https://mismail.my.id/).
+
+Kodenya bisa dilihat, tetapi ini bukan lisensi open source. Paket pihak ketiga tetap memakai lisensinya masing-masing, yang disertakan di zip rilis.
 
 ---
 
